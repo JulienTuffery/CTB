@@ -1,0 +1,111 @@
+# =====================================================================
+# .gitignore — projet CTB (Python, uv, Jupyter)
+# Les données sont pseudonymisées, PAS anonymes : aucune donnée ne doit
+# être versionnée dans Git.
+# =====================================================================
+
+# --- Environnement virtuel ---
+.venv/
+venv/
+env/
+
+# --- Caches Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+.jupyter/
+.virtual_documents/
+
+# --- Données (sources et données générées) ---
+# Fichiers CSV et formats tabulaires, où qu'ils soient
+*.csv
+*.tsv
+*.parquet
+*.feather
+*.xlsx
+*.xls
+*.json.gz
+*.pkl
+*.pickle
+*.sqlite
+*.db
+*.h5
+*.npy
+*.npz
+# Répertoire datas/ : TOUT est ignoré (CSV métier, référentiels parametres_ctb/,
+# documents du formateur, manifestes), sauf les .gitkeep des couches
+# Bronze / Silver / Gold nécessaires à la reconstruction de l'arborescence.
+# Les documents du formateur et les référentiels ne sont pas publiés faute
+# d'autorisation explicite de partage.
+datas/*
+!datas/bronze/
+!datas/silver/
+!datas/gold/
+datas/bronze/*
+datas/silver/*
+datas/gold/*
+!datas/bronze/.gitkeep
+!datas/silver/.gitkeep
+!datas/gold/.gitkeep
+# Archives de données (ex. parametres_ctb.zip)
+*.zip
+*.7z
+*.tar.gz
+# Dump source éventuel (contient des données identifiantes)
+backup/
+*.sql
+*.dump
+
+# --- Modèles entraînés ---
+models/*
+!models/.gitkeep
+*.joblib
+*.onnx
+
+# --- Rapports générés (sorties d'expériences pouvant contenir des extraits) ---
+reports/*
+!reports/.gitkeep
+
+# --- Fichiers de sauvegarde et journaux ---
+*.bak
+*.backup
+*.orig
+*.old
+*.tmp
+*~
+*.log
+
+# --- Secrets ---
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+secrets/
+credentials*.json
+*.secret
+.netrc
+.claude/settings.local.json
+
+# --- IDE / système ---
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

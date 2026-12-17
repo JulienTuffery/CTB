@@ -1,0 +1,29 @@
+[project]
+name = "ctb"
+version = "0.1.0"
+description = "CTB — aide à la présélection d'associations pour les conseillers du Centre Toulousain du Bénévolat (TP ML)"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "scikit-learn>=1.10.0",
+    "seaborn>=0.13.2",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.7.0",
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+# Projet applicatif (non publié) : pas de construction de paquet.
+package = false
+
+[tool.pytest.ini_options]
+# Le code source est dans src/ctb ; on l'ajoute au chemin d'import des tests.
+pythonpath = ["src"]
+testpaths = ["tests"]

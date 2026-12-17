@@ -1,0 +1,8 @@
+# Normalisation des fins de ligne entre Windows, macOS et Linux (travail en binôme)
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.ipynb text eol=lf
+*.lock text eol=lf
+*.png binary
