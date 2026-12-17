@@ -65,12 +65,13 @@ CTB/
 ├── datas/                 # Données (non versionnées)
 │   ├── *.csv, *.md        # Sources originales — NE JAMAIS MODIFIER
 │   ├── parametres_ctb/    # Référentiels métier + verification.json — NE JAMAIS MODIFIER
-│   ├── bronze/            # Copie fidèle + traçabilité (empreintes, lot d'ingestion)
+│   ├── bronze/            # Lots d'ingestion lot_<id>/ : copie fidèle, manifest.json, ingestion_report.json
 │   ├── silver/            # Données typées, validées, normalisées
 │   └── gold/              # Exemples canoniques « décision × association candidate »
 ├── docs/                  # Documentation métier et technique
 ├── notebooks/             # Exploration et restitution (Jupyter)
-├── src/ctb/               # Code Python réutilisable
+├── src/ctb/               # Code Python réutilisable (integrite.py, bronze/)
+├── scripts/               # Points d'entrée en ligne de commande (ingerer_bronze.py)
 ├── tests/                 # Tests pytest
 ├── reports/               # Rapports et figures générés (non versionnés)
 ├── models/                # Modèles entraînés (non versionnés)
@@ -88,7 +89,7 @@ CTB/
 | 01 | Initialisation du projet, environnement, documentation métier | ✅ réalisée |
 | 02 | Compréhension des données (EDA) : `notebooks/01_analyse_exploratoire.ipynb`, `docs/05` à `07` | ✅ réalisée |
 | 02 bis | Intégration des référentiels métier : section 4 du notebook, `docs/08_referentiels_metier.md` | ✅ réalisée |
-| 03 | Ingestion **Bronze** : copie fidèle, empreintes, lot d'ingestion, journal des anomalies | à faire |
+| 03 | Ingestion **Bronze** : `src/ctb/bronze/`, `notebooks/02_ingestion_bronze.ipynb`, `docs/09_ingestion_bronze.md` | ✅ réalisée (en attente de validation) |
 | 04 | Nettoyage **Silver** : types explicites, codes, booléens, éclatement des souhaits, déduplication | à faire |
 | 05 | Construction **Gold** : candidats, labels (positifs / non étiquetés), dictionnaire, risques de fuite | à faire |
 | 06 | Variables : correspondances bénévole–mission, encodages, pipeline reproductible | à faire |
@@ -97,6 +98,15 @@ CTB/
 | 09 | Feuille de route finale, explicabilité, revue par les conseillers, mise en service progressive | à faire |
 
 Chaque étape est validée avant de passer à la suivante.
+
+### Ingestion Bronze (étape 03)
+
+```bash
+uv run python scripts/ingerer_bronze.py            # crée le lot, ou constate qu'il existe déjà (idempotent)
+uv run python scripts/ingerer_bronze.py --strict   # un écart majeur (volume, schéma, empreinte projet) rejette le lot
+```
+
+Le lot est écrit dans `datas/bronze/lot_<identifiant>/`. Son identifiant dépend **uniquement du contenu** des 19 sources : relancer la commande sur les mêmes fichiers ne crée pas de nouveau lot. Les règles, les contrôles et le format du manifeste sont décrits dans [`docs/09_ingestion_bronze.md`](docs/09_ingestion_bronze.md).
 
 ## 7. Utilisation de l'environnement Python
 
@@ -215,6 +225,7 @@ Get-FileHash -Algorithm SHA256 datas\*.csv   # Windows PowerShell (empreintes en
 
 ```bash
 uv run jupyter lab        # ouvrir notebooks/01_analyse_exploratoire.ipynb puis « Run All »
+uv run python scripts/ingerer_bronze.py   # reconstruire le lot Bronze (même identifiant si mêmes données)
 uv run pytest             # suite complète : environnement, présence des données, confidentialité — tout doit passer
 ```
 

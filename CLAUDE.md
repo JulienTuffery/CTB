@@ -19,6 +19,7 @@ Il s'applique à chaque étape, à chaque script et à chaque notebook.
 - Ne **jamais** modifier, déplacer, renommer ni supprimer les six fichiers de `datas/` (`benevoles.csv`, `associations.csv`, `postes.csv`, `orientations.csv`, `01_CTB_cas_usage.md`, `02_Consignes_feuille_de_route_ML.md`).
 - Le répertoire `datas/parametres_ctb/` (11 référentiels, `README.md`, `verification.json`) est également une **source intouchable**.
 - Toute transformation produit un **nouveau** fichier dans `datas/bronze/`, `datas/silver/` ou `datas/gold/`.
+- Les lots Bronze (`datas/bronze/lot_*`) sont **immuables** : ne jamais modifier, compléter ni réécrire un lot existant. Une nouvelle ingestion passe par `uv run python scripts/ingerer_bronze.py` ; supprimer un lot exige une validation explicite. Silver lit **uniquement** un lot Bronze au statut `VALIDE` (ou `VALIDE_AVEC_RESERVES` après revue), jamais `datas/` directement, et reporte l'identifiant du lot.
 - Les données sont **pseudonymisées, pas anonymes** : ne jamais les publier, ne jamais les envoyer à un service externe, ne jamais les versionner dans Git. Ne pas tenter de ré-identifier des personnes ou des associations.
 
 ## 4. Faits, hypothèses, décisions métier
