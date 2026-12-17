@@ -32,7 +32,7 @@ Aucune cellule vide ni chaîne sentinelle (`NA`, `null`, `-`, `?`) n'a été tro
 | `experience_benevolat_declaree` | texte (`int64`) | booléen | Expérience de bénévolat déclarée | ⚠️ sens du 0 (non / non renseigné) | 0 : 899 · 1 : 12 |
 | `zone_residence` | texte | catégorie | Zone très grossière | ✅ | `31` : 324 · `inconnue_ou_hors31` : 587 (64 %). ⚠️ mélange manquants et hors département |
 
-**Colonne dérivée prévue en Silver (non créée) :** `peut_conduire_deduit` = `permis_conduire = 1` OU `vehicule_personnel = 1` (règle RM-04, 16 fiches concernées), en conservant les colonnes d'origine.
+**Colonnes dérivées en Silver (créées à l'étape 04, doc 11) :** `autorisation_conduire_supposee` = `oui_permis_declare` si `permis_conduire = 1`, `oui_supposee_vehicule_declare` si `permis_conduire = 0` et `vehicule_personnel = 1` (règle RM-04, 16 fiches), sinon `non_etablie` ; `regle_rm04_appliquee` signale les 16 fiches. Les colonnes d'origine sont conservées. Il s'agit d'une supposition métier, pas d'une vérification juridique.
 
 ---
 

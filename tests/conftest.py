@@ -61,8 +61,25 @@ DOCUMENTS = {
 }
 
 
+# Référentiels utiles fictifs, cohérents avec les données métier fictives ci-dessus.
+# Les « id » ne suivent volontairement pas l'ordre des codes (jointure par code uniquement).
+REFERENTIELS_UTILES_FICTIFS = {
+    "types_poste": ["1,001,FORMATION-ENSEIGNEMENT,,1",
+                    "3,002,ACCUEIL-PERMANENCE  dans les associations,,1",
+                    "2,007,TRI-DISTRIBUTION,,1"],
+    "modes_benevolat": ["1,001,Poste Permanent,Missions récurrentes,1",
+                        "4,004,Collectes alimentaires semaine,,1"],
+    "types_public": ["1,001,Tous Publics,,1",
+                     "5,005,Enfants-Adolescents,handicapé,1"],
+    "domaines": ["7,D02,CULTURE,,1",
+                 "3,D15,SOCIAL,,1"],
+}
+
+
 def _contenu_referentiel(source) -> bytes:
     en_tete = ",".join(source.en_tete_attendu)
+    if source.cle_manifeste_officiel in REFERENTIELS_UTILES_FICTIFS:
+        return _csv([en_tete, *REFERENTIELS_UTILES_FICTIFS[source.cle_manifeste_officiel]])
     if source.en_tete_attendu == ("id", "annee"):
         return _csv([en_tete, "1,2025", "2,2026"])
     complement = ",".join("x" for _ in source.en_tete_attendu[5:])
@@ -87,7 +104,7 @@ def creer_sources_fictives(repertoire: Path) -> tuple[Path, tuple]:
         elif source.cle_manifeste_officiel:
             contenu = _contenu_referentiel(source)
             tables_officielles[source.cle_manifeste_officiel] = {
-                "lignes": 2, "sha256": hashlib.sha256(contenu).hexdigest()}
+                "lignes": contenu.count(b"\r\n") - 1, "sha256": hashlib.sha256(contenu).hexdigest()}
         elif source.chemin_relatif in DOCUMENTS:
             contenu = DOCUMENTS[source.chemin_relatif].encode("utf-8")
         else:
@@ -111,3 +128,36 @@ def sources_fictives(tmp_path: Path) -> tuple[Path, tuple]:
 @pytest.fixture
 def repertoire_bronze(tmp_path: Path) -> Path:
     return tmp_path / "datas" / "bronze"
+
+
+def creer_lot_bronze_fictif(racine: Path, modifications: dict[str, bytes] | None = None,
+                            references_alignees: bool = True) -> tuple[Path, str]:
+    """Crée les sources fictives, applique d'éventuelles modifications, puis ingère un lot Bronze.
+
+    Si ``references_alignees`` est vrai, les volumes et empreintes de référence du
+    catalogue sont recalculés sur les sources modifiées (le lot reste VALIDE) ;
+    sinon, ils restent ceux du jeu fictif d'origine (écarts majeurs → VALIDE_AVEC_RESERVES).
+    Renvoie (répertoire des lots Bronze, identifiant du lot).
+    """
+    from ctb.bronze import ingerer_bronze
+
+    repertoire, catalogue = creer_sources_fictives(racine / "datas")
+    for chemin, contenu in (modifications or {}).items():
+        (repertoire / chemin).write_bytes(contenu)
+    if references_alignees:
+        catalogue = tuple(
+            dataclasses.replace(
+                s,
+                lignes_attendues=(repertoire / s.chemin_relatif).read_bytes().count(b"\n") - 1,
+                empreinte_reference_projet=hashlib.sha256((repertoire / s.chemin_relatif).read_bytes()).hexdigest())
+            if s.categorie == CATEGORIE_DONNEES_METIER else s
+            for s in catalogue)
+    resultat = ingerer_bronze(repertoire, repertoire / "bronze", catalogue=catalogue)
+    assert resultat.est_valide, [c.identifiant for c in resultat.controles if c.est_echec]
+    return repertoire / "bronze", resultat.identifiant_lot
+
+
+@pytest.fixture
+def lot_bronze_fictif(tmp_path: Path) -> tuple[Path, str]:
+    """Lot Bronze VALIDE construit à partir du jeu fictif."""
+    return creer_lot_bronze_fictif(tmp_path)

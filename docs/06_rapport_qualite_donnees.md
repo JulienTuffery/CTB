@@ -130,17 +130,19 @@ Taux mesurés sur les 1 749 orientations, comparés à l'ensemble des 252 347 pa
    - codes **toujours en texte**.
 2. **Normalisation des libellés :** espaces multiples réduits dans une colonne **normalisée**, la valeur d'origine étant conservée.
 3. **Tables de liaison** pour les ensembles :
-   - `benevole_type_souhaite (benevole_id, type_code)` ;
-   - `benevole_mode_souhaite (benevole_id, mode_code)` ;
-   - `poste_public (poste_id, public_code)`.
+   - `benevoles_types_souhaites (benevole_id, type_code)` ;
+   - `benevoles_modes_souhaites (benevole_id, mode_code)` ;
+   - `postes_publics (poste_id, public_code)`.
+
+   (Noms implémentés à l'étape 04, doc 11.)
 4. **Référentiels (étape 02 bis) :** tables `ref_type_poste` (20), `ref_mode_benevolat` (16), `ref_domaine` (20) et `ref_public` (10), chargées depuis `datas/parametres_ctb/` après vérification du manifeste. Jointure **par `code`**. Règles de validation RV-01 à RV-08 : voir `08_referentiels_metier.md`.
 5. **Sentinelles :** coder `inconnue_ou_hors31` comme une modalité explicite « inconnue » (ne pas la remplacer par NaN sans le documenter). Ajouter des indicateurs `*_est_inconnu` si nécessaire.
-6. **Règle RM-04 :** colonne dérivée `peut_conduire_deduit`, avec la règle tracée.
+6. **Règle RM-04 :** colonnes dérivées `autorisation_conduire_supposee` et `regle_rm04_appliquee`, avec la règle tracée (étape 04).
 7. **Doublons :**
    - doublons stricts : aucun (contrôle maintenu) ;
    - orientations multiples vers une même association : **conservées** (événements distincts) ;
-   - postes identiques hors id : **conservés et signalés** (`groupe_postes_identiques`).
-8. **Statuts actuels :** conservés, renommés de façon explicite (ex. `statut_au_dump`) pour éviter tout usage historique.
+   - postes identiques hors id : **conservés et signalés** (`groupe_caracteristiques_identiques`, étape 04).
+8. **Statuts actuels :** conservés, renommés de façon explicite (`statut_au_dump`, étape 04) pour éviter tout usage historique.
 9. **Documenter** chaque transformation (entrée, règle, sortie) et versionner le manifeste Silver.
 
 ## 10. Questions métier ouvertes (issues de l'EDA)

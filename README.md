@@ -66,12 +66,12 @@ CTB/
 │   ├── *.csv, *.md        # Sources originales — NE JAMAIS MODIFIER
 │   ├── parametres_ctb/    # Référentiels métier + verification.json — NE JAMAIS MODIFIER
 │   ├── bronze/            # Lots d'ingestion lot_<id>/ : copie fidèle, manifest.json, ingestion_report.json
-│   ├── silver/            # Données typées, validées, normalisées
+│   ├── silver/            # Lots silver_<id>/ : tables/, referentiels/, liaisons/, manifest.json, quality_report.json
 │   └── gold/              # Exemples canoniques « décision × association candidate »
 ├── docs/                  # Documentation métier et technique
 ├── notebooks/             # Exploration et restitution (Jupyter)
-├── src/ctb/               # Code Python réutilisable (integrite.py, bronze/)
-├── scripts/               # Points d'entrée en ligne de commande (ingerer_bronze.py)
+├── src/ctb/               # Code Python réutilisable (integrite.py, bronze/, silver/)
+├── scripts/               # Points d'entrée en ligne de commande (ingerer_bronze.py, construire_silver.py)
 ├── tests/                 # Tests pytest
 ├── reports/               # Rapports et figures générés (non versionnés)
 ├── models/                # Modèles entraînés (non versionnés)
@@ -90,7 +90,7 @@ CTB/
 | 02 | Compréhension des données (EDA) : `notebooks/01_analyse_exploratoire.ipynb`, `docs/05` à `07` | ✅ réalisée |
 | 02 bis | Intégration des référentiels métier : section 4 du notebook, `docs/08_referentiels_metier.md` | ✅ réalisée |
 | 03 | Ingestion **Bronze** : `src/ctb/bronze/`, `notebooks/02_ingestion_bronze.ipynb`, `docs/09_ingestion_bronze.md` (provenance validée et règles d'entrée de Silver : §7 bis et §11) | ✅ réalisée et validée |
-| 04 | Nettoyage **Silver** : types explicites, codes, booléens, éclatement des souhaits, déduplication | à faire |
+| 04 | Normalisation **Silver** : `src/ctb/silver/`, `notebooks/03_normalisation_silver.ipynb`, `docs/10` à `12` (typage explicite, référentiels, tables de liaison, anomalies signalées sans suppression) | ✅ réalisée, en attente de validation |
 | 05 | Construction **Gold** : candidats, labels (positifs / non étiquetés), dictionnaire, risques de fuite | à faire |
 | 06 | Variables : correspondances bénévole–mission, encodages, pipeline reproductible | à faire |
 | 07 | Référence métier puis baseline ML (régression logistique), challengers éventuels | à faire |
@@ -107,6 +107,15 @@ uv run python scripts/ingerer_bronze.py --strict   # un écart majeur (volume, s
 ```
 
 Le lot est écrit dans `datas/bronze/lot_<identifiant>/`. Son identifiant dépend **uniquement du contenu** des 19 sources : relancer la commande sur les mêmes fichiers ne crée pas de nouveau lot. Les règles, les contrôles et le format du manifeste sont décrits dans [`docs/09_ingestion_bronze.md`](docs/09_ingestion_bronze.md).
+
+### Normalisation Silver (étape 04)
+
+```bash
+uv run python scripts/construire_silver.py --lot-bronze lot_b326805bebd8d8fd            # crée le lot Silver, ou constate qu'il existe (idempotent)
+uv run python scripts/construire_silver.py --lot-bronze lot_b326805bebd8d8fd --strict   # un contrôle majeur en échec rejette le lot
+```
+
+Silver lit **uniquement** le lot Bronze indiqué (jamais `datas/*.csv`), après avoir vérifié son manifeste, son statut et ses empreintes. Le lot est écrit dans `datas/silver/silver_<identifiant>/` ; son identifiant dépend du lot Bronze, de la version des transformations, de la version des schémas et de la configuration des règles. Un lot Bronze `VALIDE_AVEC_RESERVES` n'est accepté qu'avec une fiche `docs/validations/<lot>.md` portant une unique ligne « Décision : accepté » et ne citant que ce lot. Voir [`docs/10_normalisation_silver.md`](docs/10_normalisation_silver.md), [`docs/11_dictionnaire_silver.md`](docs/11_dictionnaire_silver.md) et [`docs/12_schema_relations_silver.md`](docs/12_schema_relations_silver.md).
 
 ## 7. Utilisation de l'environnement Python
 

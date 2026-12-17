@@ -20,6 +20,7 @@ Il s'applique à chaque étape, à chaque script et à chaque notebook.
 - Le répertoire `datas/parametres_ctb/` (11 référentiels, `README.md`, `verification.json`) est également une **source intouchable**.
 - Toute transformation produit un **nouveau** fichier dans `datas/bronze/`, `datas/silver/` ou `datas/gold/`.
 - Les lots Bronze (`datas/bronze/lot_*`) sont **immuables** : ne jamais modifier, compléter ni réécrire un lot existant. Une nouvelle ingestion passe par `uv run python scripts/ingerer_bronze.py` ; supprimer un lot exige une validation explicite. Silver lit **uniquement** un lot Bronze au statut `VALIDE` (ou `VALIDE_AVEC_RESERVES` après revue), jamais `datas/` directement, et reporte l'identifiant du lot.
+- Les lots Silver (`datas/silver/silver_*`) sont également **immuables** et produits uniquement par `uv run python scripts/construire_silver.py --lot-bronze <lot>`. Toute modification d'une transformation ou d'un schéma qui change les sorties impose d'incrémenter `VERSION_TRANSFORMATIONS` ou `VERSION_SCHEMAS` (`src/ctb/silver/config.py`) : le pipeline refuse de réécrire un lot existant. Gold lira uniquement un lot Silver `VALIDE`, jamais Bronze ni `datas/`.
 - Les données sont **pseudonymisées, pas anonymes** : ne jamais les publier, ne jamais les envoyer à un service externe, ne jamais les versionner dans Git. Ne pas tenter de ré-identifier des personnes ou des associations.
 
 ## 4. Faits, hypothèses, décisions métier

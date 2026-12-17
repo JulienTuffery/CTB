@@ -138,8 +138,8 @@ Colonnes des CSV principaux **sans référentiel** :
   - `libelle_affichage` (normalisé) ;
   - `description` ;
   - `est_actif` ;
-  - `famille_mode` (pour les modes : `poste` pour 001–003, `disponibilite_ponctuelle` pour 004–015, `autre` pour 016, **à valider** avec le métier).
-- Tables de liaison `benevole_type_souhaite`, `benevole_mode_souhaite`, `poste_public`, avec clé étrangère vers le référentiel (RV-03, RV-04).
+  - `famille_mode` (pour les modes : `mode_de_poste` pour 001–003, `disponibilite_ponctuelle` pour 004–015, `autre_non_documente` pour 016). C'est une **classification descriptive** : elle ne vaut **pas** correspondance métier entre 004–015 et 001–003, qui reste **non validée** (PC-17).
+- Tables de liaison `benevoles_types_souhaites`, `benevoles_modes_souhaites`, `postes_publics` (noms implémentés à l'étape 04), avec clé étrangère vers le référentiel (RV-03, RV-04).
 - Les colonnes `*_libelle` des CSV principaux sont conservées pour la traçabilité. Le libellé de référence est celui du référentiel.
 - Les référentiels « hors périmètre » ne sont **pas** chargés en Silver.
 
