@@ -303,3 +303,51 @@ Ces règles s'appliqueront à l'étape 05. **Aucun Gold n'est construit à ce st
 | GE-09 | Les modes `004`–`015` ne sont **pas** rapprochés des modes `001`–`003` (ni de types de mission) sans table de correspondance validée par le métier ; `famille_mode` est une classification descriptive. | HT-10, PC-17 | §5 |
 | GE-10 | La géographie disponible (`zone_* = 31` ou `inconnue_ou_hors31`) ne permet **aucun calcul de distance réelle** ; aucune distance ne sera simulée. | doc 05 | sentinelle |
 | GE-11 | Les conventions provisoires de Silver (`non_ou_non_renseigne`, `ambigue`) ne sont pas converties en « non » ni imputées hors d'un pipeline ajusté sur le train. | SE-07, CLAUDE.md §7 | §4 |
+
+## 16. Validation de la reproductibilité (étape 04 bis, 17 décembre 2026)
+
+**Protocole.** Après le commit `a87bbca` (`feat: normalisation Silver et contrôles qualité des données`), dépôt **propre** (aucun fichier modifié ni non suivi), construction Silver depuis **le même lot Bronze** `lot_b326805bebd8d8fd` dans un **répertoire temporaire distinct** (`--silver <temporaire>`), puis seconde exécution dans ce même répertoire. Le lot de référence n'a été ni supprimé ni modifié (empreinte de son `manifest.json` vérifiée identique avant et après). Le répertoire temporaire a été supprimé après les contrôles.
+
+**Résultats (synthèse non sensible) :**
+
+| Vérification | Résultat |
+|---|---|
+| Identité du lot | `silver_b8daafb5ca4e61e2`, identique ; composantes identiques |
+| Statut | `VALIDE` (102 bloquants, 28 majeurs, 12 mineurs, 3 informatifs ; 0 non conforme) |
+| Empreintes des 11 tables | identiques au lot de référence (tableau ci-dessous) |
+| Volumes et nombre de colonnes | identiques |
+| Schémas, entrées, réconciliation, règles appliquées, configuration, format | identiques (métadonnées déterministes du manifeste) |
+| Types restaurés (`lire_table_silver`) | conformes au schéma pour toutes les colonnes |
+| Tables relues | identiques entre le nouveau lot, la référence et un recalcul en mémoire |
+| Contrôles qualité | mêmes identifiants, gravités, résultats et valeurs observées |
+| Valeurs d'origine (`SIL-ORIGINAUX`), RM-04, SE-07, reconstruction des liaisons | conformes |
+| Effectifs des règles | RM-04 16 ; incohérences permis 2 ; postes identiques 32 en 15 groupes ; statut 1 |
+| Idempotence (2ᵉ exécution) | `deja_present`, aucune réécriture |
+| Lot Bronze | 21 fichiers inchangés ; 19 copies conformes à son manifeste ; 19 sources `datas/` identiques |
+| Provenance Git du nouveau manifeste | commit `a87bbca`, branche `feature/silver`, état `propre` |
+
+| Table | Lignes | Colonnes | SHA-256 (16 premiers caractères) |
+|---|---|---|---|
+| `ref_types_poste` | 20 | 9 | `b198c6e40f266200` |
+| `ref_modes_benevolat` | 16 | 10 | `6faef7cf44789923` |
+| `ref_domaines` | 20 | 9 | `d0db6d1d223c33a6` |
+| `ref_types_public` | 10 | 9 | `d0443f5bc00a5e35` |
+| `benevoles` | 911 | 17 | `5d5fc166ea9e3ea4` |
+| `associations` | 158 | 14 | `3a6553b416fd1e1b` |
+| `postes` | 277 | 28 | `357b51d55c0c1acd` |
+| `orientations` | 1 749 | 6 | `3f484d70bb927b71` |
+| `benevoles_types_souhaites` | 1 548 | 5 | `dadc25d086423878` |
+| `benevoles_modes_souhaites` | 1 301 | 5 | `65fbe956943db81b` |
+| `postes_publics` | 355 | 5 | `54099e9897bf5762` |
+
+**Différences attendues (propres à l'exécution) :** horodatage ; provenance Git ; empreinte informative du code Silver.
+
+**Point de provenance à connaître.** Le lot de référence a été créé **avant** le commit, avec le code de travail (manifeste : commit `61550b0`, état `modifie`). La reconstruction depuis le commit `a87bbca`, dépôt propre, produit **les mêmes tables et les mêmes métadonnées déterministes** : le contenu du lot de référence est donc **reproductible depuis un code versionné**. Son manifeste n'a pas été réécrit (immutabilité, §14) ; cette section fait foi pour le rattachement au commit `a87bbca`. L'empreinte de code diffère parce que le contrôle de la fiche de validation et la détection des métadonnées modifiées ont été durcis à l'étape 04 bis, sans effet sur les sorties.
+
+**Commandes pour reproduire (binôme) :**
+
+```bash
+uv run python scripts/construire_silver.py --lot-bronze lot_b326805bebd8d8fd
+```
+
+Résultat attendu : `silver_b8daafb5ca4e61e2`, `VALIDE`, et les 11 empreintes ci-dessus, à comparer avec le `manifest.json` produit (`sorties[].sha256`).

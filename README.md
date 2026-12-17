@@ -90,7 +90,7 @@ CTB/
 | 02 | Compréhension des données (EDA) : `notebooks/01_analyse_exploratoire.ipynb`, `docs/05` à `07` | ✅ réalisée |
 | 02 bis | Intégration des référentiels métier : section 4 du notebook, `docs/08_referentiels_metier.md` | ✅ réalisée |
 | 03 | Ingestion **Bronze** : `src/ctb/bronze/`, `notebooks/02_ingestion_bronze.ipynb`, `docs/09_ingestion_bronze.md` (provenance validée et règles d'entrée de Silver : §7 bis et §11) | ✅ réalisée et validée |
-| 04 | Normalisation **Silver** : `src/ctb/silver/`, `notebooks/03_normalisation_silver.ipynb`, `docs/10` à `12` (typage explicite, référentiels, tables de liaison, anomalies signalées sans suppression) | ✅ réalisée, en attente de validation |
+| 04 | Normalisation **Silver** : `src/ctb/silver/`, `notebooks/03_normalisation_silver.ipynb`, `docs/10` à `12` (typage explicite, référentiels, tables de liaison, anomalies signalées sans suppression ; reproductibilité et règles d'entrée de Gold : doc 10 §16 et §15) | ✅ réalisée et validée (fusion dans `main` en attente) |
 | 05 | Construction **Gold** : candidats, labels (positifs / non étiquetés), dictionnaire, risques de fuite | à faire |
 | 06 | Variables : correspondances bénévole–mission, encodages, pipeline reproductible | à faire |
 | 07 | Référence métier puis baseline ML (régression logistique), challengers éventuels | à faire |
@@ -237,6 +237,20 @@ uv run jupyter lab        # ouvrir notebooks/01_analyse_exploratoire.ipynb puis 
 uv run python scripts/ingerer_bronze.py   # reconstruire le lot Bronze (même identifiant si mêmes données)
 uv run pytest             # suite complète : environnement, présence des données, confidentialité — tout doit passer
 ```
+
+### 8.5 bis Reproduire Bronze puis Silver (branche `feature/silver`)
+
+```bash
+git fetch origin
+git switch feature/silver                 # crée la branche locale qui suit origin/feature/silver
+uv sync --locked                          # environnement identique au uv.lock
+uv run python scripts/ingerer_bronze.py   # attendu : lot_b326805bebd8d8fd, VALIDE (si les données reçues sont identiques)
+uv run python scripts/construire_silver.py --lot-bronze lot_b326805bebd8d8fd   # attendu : silver_b8daafb5ca4e61e2, VALIDE
+uv run python scripts/construire_silver.py --lot-bronze lot_b326805bebd8d8fd   # attendu : deja_present (idempotence)
+uv run pytest
+```
+
+Si l'identifiant Bronze diffère, les fichiers reçus ne sont **pas** identiques à ceux de l'équipe : ne pas poursuivre et comparer les empreintes (§8.4). Les empreintes attendues des 11 tables Silver figurent dans [`docs/10_normalisation_silver.md`](docs/10_normalisation_silver.md) §16 ; les comparer à `sorties[].sha256` du `manifest.json` produit. Les lots Bronze et Silver restent **locaux** (ignorés par Git) et ne doivent jamais être partagés.
 
 Avant tout commit, **effacer les sorties** du notebook :
 
