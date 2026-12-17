@@ -131,8 +131,10 @@ Dépendances initiales :
 
 ### 8.1 Cloner le dépôt
 
+Le dépôt est **privé** : le binôme doit d'abord accepter l'invitation de collaborateur reçue de GitHub, puis s'authentifier avec son propre compte (Git Credential Manager sous Windows, ou jeton personnel / SSH). Ne jamais transmettre d'identifiant ni de jeton par messagerie.
+
 ```bash
-git clone <URL_DU_DEPOT_PRIVE> CTB
+git clone https://github.com/JulienTuffery/CTB.git CTB
 cd CTB
 ```
 
@@ -150,11 +152,13 @@ Vérifier ensuite avec `uv --version`. Le projet a été initialisé avec uv 0.1
 ### 8.3 Recréer l'environnement Python
 
 ```bash
-uv sync --locked      # installe Python 3.13 si besoin, puis les versions exactes de uv.lock
-uv run pytest         # vérifie l'environnement et les garde-fous de confidentialité
+uv sync --locked                          # installe Python 3.13 si besoin, puis les versions exactes de uv.lock
+uv run pytest tests/test_confidentialite.py   # garde-fous de confidentialité (ne nécessitent pas les données)
 ```
 
 `--locked` fait échouer la commande si `uv.lock` ne correspond pas à `pyproject.toml`, au lieu de le modifier silencieusement.
+
+> ℹ️ À ce stade, `uv run pytest` (suite complète) signale **6 échecs attendus** : les tests `test_presence_des_fichiers_sources` vérifient la présence des fichiers de `datas/`, qui ne sont pas encore récupérés. La suite complète doit passer **après** l'étape 8.4.
 
 ### 8.4 Récupérer les données (source autorisée uniquement)
 
@@ -200,14 +204,18 @@ Pour contrôler l'intégrité des fichiers reçus, comparer leurs empreintes ave
 - pour les référentiels : `verification.json`. La section 4 du notebook le fait automatiquement.
 
 ```bash
-sha256sum datas/*.csv     # macOS : shasum -a 256 datas/*.csv
+sha256sum datas/*.csv     # Git Bash / Linux ; macOS : shasum -a 256 datas/*.csv
+```
+
+```powershell
+Get-FileHash -Algorithm SHA256 datas\*.csv   # Windows PowerShell (empreintes en majuscules)
 ```
 
 ### 8.5 Lancer JupyterLab et exécuter les tests
 
 ```bash
 uv run jupyter lab        # ouvrir notebooks/01_analyse_exploratoire.ipynb puis « Run All »
-uv run pytest             # tests d'environnement et de confidentialité
+uv run pytest             # suite complète : environnement, présence des données, confidentialité — tout doit passer
 ```
 
 Avant tout commit, **effacer les sorties** du notebook :
