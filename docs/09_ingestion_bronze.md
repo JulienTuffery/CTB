@@ -1,6 +1,6 @@
 # 09 — Ingestion Bronze
 
-**Version :** étape 03 — décembre 2026.
+**Version :** étape 03 bis — décembre 2026 (création à l'étape 03 ; validation de la provenance et règles d'entrée de Silver à l'étape 03 bis).
 **Code :** `src/ctb/bronze/` et `src/ctb/integrite.py`. **Tests :** `tests/test_bronze.py`, `tests/test_integrite.py`. **Notebook :** `notebooks/02_ingestion_bronze.ipynb`.
 **Références :** consignes §2 et §4 ; `docs/06_rapport_qualite_donnees.md` §8 ; `docs/07_schema_relations.md` §4 ; `docs/08_referentiels_metier.md` §8.
 
@@ -211,6 +211,20 @@ Le **rapport** (`ingestion_report.json`, schéma 1.0.0) contient :
 
 En cas d'échec, à n'importe quelle étape, le répertoire temporaire est supprimé. Un répertoire `.tmp_*` qui subsisterait après un arrêt brutal (coupure de courant, par exemple) n'est **jamais** considéré comme un lot : seuls les répertoires `lot_*` contenant un manifeste valide le sont.
 
+### 5.4 Trois notions distinctes : données, code, exécution
+
+| Notion | Ce qui l'identifie | Où elle est enregistrée | Ce qui la fait changer |
+|---|---|---|---|
+| **Identité du lot de données** | `identifiant_lot` et `empreinte_contenu_lot` (SHA-256 des 19 couples chemin / empreinte) | Nom du répertoire, `manifest.json` | Uniquement le contenu, les noms ou la liste des sources |
+| **Version du code** | Commit Git, branche, état `propre` / `modifie`, empreinte de `uv.lock`, versions de Python et de uv | `manifest.json` → `observe.environnement` (à la **création** du lot) | Un nouveau commit, une modification non commitée, un changement d'environnement |
+| **Exécution du pipeline** | Horodatage UTC de l'exécution et issue (`cree`, `deja_present`, `rejete`) | `manifest.json` → `observe.horodatage_ingestion_utc` (création) ; `registre_ingestions.jsonl` (chaque exécution) ; `_echecs/` (rejets) | Chaque lancement |
+
+Conséquences :
+
+- un même lot de données peut être produit par **plusieurs versions du code** et lors de **plusieurs exécutions**. L'identifiant reste le même tant que les sources sont identiques ;
+- le manifeste d'un lot décrit la version du code et l'exécution **qui l'ont créé**. Il n'est jamais réécrit, même si le code évolue ensuite ;
+- pour attester qu'une version du code donnée produit le même lot, on réalise une **ingestion de validation** dans un répertoire distinct (`--bronze <répertoire temporaire>`), puis on compare. C'est ce qui a été fait à l'étape 03 bis (section 7 bis).
+
 ---
 
 ## 6. Commandes d'exécution
@@ -225,6 +239,12 @@ uv run jupyter nbconvert --clear-output --inplace notebooks/*.ipynb   # avant to
 ```
 
 Options de la ligne de commande : `--sources` (défaut `datas/`) et `--bronze` (défaut `datas/bronze/`).
+
+Ingestion de validation, sans toucher au lot de `datas/bronze/` :
+
+```bash
+uv run python scripts/ingerer_bronze.py --bronze <répertoire temporaire hors du dépôt>
+```
 
 ---
 
@@ -255,17 +275,50 @@ Ces résultats sont **reproductibles** avec les commandes de la section 6.
 
 ---
 
+## 7 bis. Validation de la provenance et de la reproductibilité (étape 03 bis)
+
+**Problème.** Le lot `lot_b326805bebd8d8fd` de `datas/bronze/` a été créé avant le commit du code Bronze : son manifeste indique `66bf916` avec l'état `modifie`.
+
+**Démarche.** Ce lot initial n'a été **ni supprimé ni modifié** (même date de modification du manifeste). Une seconde ingestion a été réalisée dans les conditions suivantes :
+
+- **après** le commit `d60f14e` (code Bronze), depuis un répertoire de travail **propre** ;
+- sur les **mêmes sources**, non modifiées ;
+- dans un **répertoire temporaire distinct**, hors du dépôt, grâce à l'option `--bronze`, qui existait déjà : **aucune modification de code n'a été nécessaire**.
+
+Les deux lots ont ensuite été comparés champ par champ.
+
+| Élément comparé | Lot initial (`datas/bronze/`) | Lot de validation (temporaire) | Résultat |
+|---|---|---|---|
+| Identifiant du lot | `lot_b326805bebd8d8fd` | `lot_b326805bebd8d8fd` | ✅ identique |
+| Empreinte de contenu | `b326805b…a6b34d` | `b326805b…a6b34d` | ✅ identique |
+| Statut | VALIDE | VALIDE | ✅ identique |
+| Empreintes des 19 fichiers | — | — | ✅ 19 / 19 identiques ; copies identiques octet par octet |
+| Descriptions des fichiers, sections `fourni`, `non_disponible`, `resume` | — | — | ✅ identiques |
+| 196 contrôles (identifiant, fichier, gravité, résultat, valeur observée, valeur attendue, message) | — | — | ✅ identiques |
+| Résultats métier (`REL-*`, `ANO-*` : 44 / 2 / 1 / 17 / 40) | — | — | ✅ identiques |
+| Python / uv / `uv.lock` | 3.13.14 / 0.11.27 / `0c315f38…` | idem | ✅ identiques |
+| **Commit Git** | `66bf916` (sans le code Bronze) | **`d60f14e`** (contient `src/ctb/bronze/`) | Différence **attendue** (version du code) |
+| **État Git** | `modifie` | **`propre`** | Différence **attendue** |
+| **Horodatage** | 2026-12-17T13:51:03Z | 2026-12-17T14:05:06Z | Différence **attendue** (exécution) |
+
+**Conclusion.** Le code du commit `d60f14e`, exécuté depuis un dépôt propre, reproduit **exactement** le lot `lot_b326805bebd8d8fd` : mêmes données, mêmes contrôles, mêmes résultats. Le lot initial reste la référence de `datas/bronze/`, avec son manifeste d'origine. La présente synthèse atteste de sa reproductibilité avec du code versionné.
+
+Le lot de validation, qui contenait une copie complète des données, a été **supprimé** après comparaison. Seule cette synthèse non sensible est conservée.
+
+---
+
 ## 8. Limites
 
 1. **Pas d'empreinte officielle pour les 4 CSV métier (PC-07).** On détecte un écart par rapport à l'étape 02, mais on ne prouve pas la conformité à l'export d'origine.
 2. **Dates fournies, non observées.** Bronze vérifie seulement que les documents les mentionnent.
-3. **Provenance du code figée à la création.** Le lot actuel a été créé avec un dépôt `modifie` (code non commité) : le commit `66bf916` ne contient pas le code Bronze qui l'a produit. Une exécution idempotente ne met pas à jour cette information. Pour obtenir une provenance propre après le commit du code, il faudra **supprimer explicitement** le lot et ré-ingérer : on obtiendra le même identifiant, avec l'état Git `propre`.
+3. **Provenance du code figée à la création.** Le lot initial a été créé avec un dépôt `modifie` : le commit `66bf916` ne contient pas le code Bronze qui l'a produit. Une exécution idempotente ne met pas cette information à jour, et le manifeste n'est jamais réécrit. Cette limite est **levée par la validation de la section 7 bis** : le commit `d60f14e` reproduit le lot à l'identique, depuis un dépôt propre.
 4. **Fichiers lus en mémoire.** C'est adapté au CTB (< 1 Mo par fichier). Des fichiers volumineux nécessiteraient une lecture en flux.
 5. **Atomicité locale.** `os.rename` est atomique sur un même volume, pas forcément sur un partage réseau ou un service de synchronisation.
 6. **Lecture seule.** C'est une protection contre les erreurs, pas un contrôle d'accès.
 7. **Données dupliquées.** Chaque lot contient une copie complète. Les données restent pseudonymisées : la confidentialité de `datas/bronze/` est la même que celle de `datas/`.
-8. **Catalogue figé.** Les en-têtes, volumes et empreintes de référence décrivent l'édition actuelle. Une nouvelle édition demandera de mettre à jour `catalogue.py`, de façon explicite et tracée dans Git.
-9. **Aucune interprétation.** Les codes non documentés (PC-11) et les anomalies sont transmis tels quels à Silver.
+8. **Comptage Git approximatif.** Le champ `nombre_fichiers_modifies_ou_non_suivis` compte les **entrées** de `git status --porcelain`, où un dossier non suivi n'occupe qu'une ligne. Il valait 6 pour le lot initial, alors que 17 fichiers étaient concernés. L'état `propre` / `modifie` reste exact. Correction proposée pour plus tard : utiliser `--untracked-files=all`.
+9. **Catalogue figé.** Les en-têtes, volumes et empreintes de référence décrivent l'édition actuelle. Une nouvelle édition demandera de mettre à jour `catalogue.py`, de façon explicite et tracée dans Git.
+10. **Aucune interprétation.** Les codes non documentés (PC-11) et les anomalies sont transmis tels quels à Silver.
 
 ---
 
@@ -291,15 +344,30 @@ Ces résultats sont **reproductibles** avec les commandes de la section 6.
 
 ---
 
-## 11. Recommandations pour Silver
+## 11. Règles d'entrée pour Silver (établies à l'étape 03 bis)
 
-1. **Lire uniquement un lot Bronze** (`datas/bronze/lot_*/sources/`), jamais `datas/` directement, et reporter `identifiant_lot` dans chaque sortie Silver.
-2. **Refuser** un lot dont le statut n'est pas `VALIDE`, sauf validation humaine explicite (`VALIDE_AVEC_RESERVES`). Vérifier le manifeste et les empreintes avant de lire.
-3. Lire en texte (`dtype=str`, `keep_default_na=False`, `na_filter=False`), puis appliquer un **typage explicite** (docs/06 §9).
-4. **Ne charger que les référentiels `directement_utile`.** Jamais les 5 référentiels `hors_perimetre`.
-5. Appliquer les règles RV-01 à RV-08 (docs/08 §7). RV-01 est déjà garanti par Bronze, mais pourra être revérifié sur le lot.
-6. Traiter les anomalies tracées selon les règles déjà prévues :
-   - colonnes dérivées (RM-04, libellés normalisés) **à côté** des valeurs d'origine ;
-   - orientations multiples conservées ;
-   - postes identiques signalés.
-7. Produire un manifeste Silver qui référence le lot Bronze, le commit et les règles appliquées.
+Ces règles s'appliquent à l'étape 04. **Aucune transformation Silver n'est réalisée à ce stade.**
+
+| Id | Règle | Nature | Fondement |
+|---|---|---|---|
+| SE-01 | Silver lit **exclusivement** un lot Bronze (`datas/bronze/lot_*/sources/`), jamais `datas/` directement. Avant toute lecture, il vérifie le manifeste et les empreintes des copies. Chaque sortie Silver reporte l'`identifiant_lot`. | Décision de l'étape 03 bis | Traçabilité ; CLAUDE.md §3 |
+| SE-02 | Seul un lot au statut **`VALIDE`** est consommé automatiquement. Un lot **`VALIDE_AVEC_RESERVES`** exige une **validation humaine documentée** avant usage. Un lot `REJETE` n'existe pas en tant que lot. | Décision de l'étape 03 bis | Section 3.3 |
+| SE-03 | **Aucune orientation multiple n'est supprimée automatiquement.** Deux orientations d'un même bénévole vers deux postes d'une même association sont deux événements. Elles ne comptent comme une seule association que dans une liste courte ou une métrique. | Consigne du formateur §2 ; HT-07 | `ANO-ORI-MULTI-ASSO` (44) |
+| SE-04 | Des **postes aux caractéristiques identiques** (hors `poste_id`) ne sont **pas** des doublons métier : ils sont conservés et seulement signalés (par exemple `groupe_postes_identiques`). | Point à clarifier PC-13 (non tranché) | `ANO-POSTES-IDENTIQUES` (17) |
+| SE-05 | Les **valeurs originales sont conservées** à côté de toute valeur dérivée ou normalisée (`peut_conduire_deduit` selon RM-04, libellé normalisé à côté du libellé officiel, etc.). Aucune colonne d'origine n'est écrasée. | Décision métier RM-04 ; RV-08 | docs/06 §9 |
+| SE-06 | Les **5 référentiels hors périmètre** (`categorie_professionnelle`, `niveau_etude`, `situation_sociale`, `tranches_age`, `prescripteur`) ne sont **ni chargés en Silver ni utilisés comme variables prédictives**. Ils restent dans le lot pour son intégrité. | CLAUDE.md §5 ; docs/08 §3 | `perimetre_usage = hors_perimetre` |
+| SE-07 | Les **valeurs `0` non documentées** (`type_permis`, tailles, `experience_benevolat_declaree`, statuts) ne sont **pas interprétées** : elles sont conservées comme des modalités telles quelles, sans être converties en « non », en « absent » ou en manquant. | Point à clarifier PC-11 | docs/05, docs/08 §4 |
+| SE-08 | **`statut_actuel` ne sert jamais à reconstruire une disponibilité historique.** Il décrit l'état au 9/10/2026. Il est conservé et renommé de façon explicite (par exemple `statut_au_dump`). | Décision métier RM-08 ; HT-05 | Risque de fuite temporelle |
+| SE-09 | Lecture en texte (`dtype=str`, `keep_default_na=False`, `na_filter=False`), puis **typage explicite** colonne par colonne. Les codes restent en texte. | Hypothèse HT-01 | docs/06 §9 |
+| SE-10 | Jointures aux référentiels **par `code`**, jamais par `id`. Règles RV-01 à RV-08 appliquées. | RV-07 | docs/08 §7 |
+| SE-11 | Un **manifeste Silver** référence le lot Bronze, le commit, l'état Git et les règles appliquées. | Décision de l'étape 03 bis | Section 5.4 |
+
+**Format de la validation humaine (SE-02).** Elle prend la forme d'une fiche versionnée `docs/validations/<identifiant_lot>.md`. La fiche ne contient **aucune donnée**, seulement des identifiants de contrôles et des effectifs. Elle indique :
+
+- l'identifiant du lot et son empreinte de contenu ;
+- les contrôles majeurs en échec, avec leur message ;
+- l'analyse de chaque réserve ;
+- la décision (accepté pour Silver / refusé) ;
+- le nom de la personne qui valide et la date.
+
+Silver refuse un lot `VALIDE_AVEC_RESERVES` sans cette fiche.

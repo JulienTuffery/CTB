@@ -89,7 +89,7 @@ CTB/
 | 01 | Initialisation du projet, environnement, documentation métier | ✅ réalisée |
 | 02 | Compréhension des données (EDA) : `notebooks/01_analyse_exploratoire.ipynb`, `docs/05` à `07` | ✅ réalisée |
 | 02 bis | Intégration des référentiels métier : section 4 du notebook, `docs/08_referentiels_metier.md` | ✅ réalisée |
-| 03 | Ingestion **Bronze** : `src/ctb/bronze/`, `notebooks/02_ingestion_bronze.ipynb`, `docs/09_ingestion_bronze.md` | ✅ réalisée (en attente de validation) |
+| 03 | Ingestion **Bronze** : `src/ctb/bronze/`, `notebooks/02_ingestion_bronze.ipynb`, `docs/09_ingestion_bronze.md` (provenance validée et règles d'entrée de Silver : §7 bis et §11) | ✅ réalisée et validée |
 | 04 | Nettoyage **Silver** : types explicites, codes, booléens, éclatement des souhaits, déduplication | à faire |
 | 05 | Construction **Gold** : candidats, labels (positifs / non étiquetés), dictionnaire, risques de fuite | à faire |
 | 06 | Variables : correspondances bénévole–mission, encodages, pipeline reproductible | à faire |
